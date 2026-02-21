@@ -1,0 +1,26 @@
+{
+  "name": "@login-template/backend",
+  "version": "1.0.0",
+  "module": "src/index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "NODE_ENV=production PORT=4000 bun run src/index.ts",
+    "test": "bun test",
+    "clean": "rm -rf dist coverage",
+    "prisma:studio": "prisma studio",
+    "prisma:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@login-template/shared": "workspace:*",
+    "@prisma/client": "^6.4.1",
+    "@types/jsonwebtoken": "^9.0.10",
+    "jsonwebtoken": "^9.0.3"
+  },
+  "devDependencies": {
+    "@prisma/config": "^7.4.1",
+    "@types/node": "^25.3.0",
+    "bun-types": "latest",
+    "prisma": "^6.4.1"
+  }
+}
