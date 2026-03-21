@@ -10,7 +10,15 @@ import type { OAuthProvider } from "@login-template/shared";
 
 // 1. Config Environment
 const PORT = process.env.PORT || 4000;
-const JWT_SECRET = process.env.JWT_SECRET || "default_secret";
+let JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("FATAL: JWT_SECRET must be set in production environment!");
+  } else {
+    console.warn("WARNING: JWT_SECRET is not set. Using insecure default_secret. DO NOT use in production!");
+    JWT_SECRET = "default_secret";
+  }
+}
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
@@ -76,18 +84,27 @@ Bun.serve({
 
     const defaultHeaders = {
       "Access-Control-Allow-Origin": FRONTEND_URL,
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
     };
 
     // Route: GET /api/auth/:provider
     const authStartMatch = url.pathname.match(/^\/api\/auth\/(google|github)$/);
     if (authStartMatch && req.method === "GET") {
       const provider = authStartMatch[1] as OAuthProvider;
-      // In production, generate a secure random state and store it in a cookie/session
-      const state = "random_state_example";
+      const state = crypto.randomUUID();
 
       const authUrl = oauthController.getAuthUrl(provider, state);
       if (authUrl) {
-        return Response.redirect(authUrl, 302);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            ...defaultHeaders,
+            Location: authUrl,
+            "Set-Cookie": `oauth_state=${state}; HttpOnly; Path=/; Max-Age=3600; SameSite=Lax`,
+          },
+        });
       } else {
         return new Response(
           `Provider ${provider} is not configured on the backend.`,
@@ -103,6 +120,17 @@ Bun.serve({
     if (authCallbackMatch && req.method === "GET") {
       const provider = authCallbackMatch[1] as OAuthProvider;
       const code = url.searchParams.get("code");
+      const urlState = url.searchParams.get("state");
+
+      const cookieHeader = req.headers.get("Cookie");
+      const cookieState = cookieHeader?.match(/oauth_state=([^;]+)/)?.[1];
+
+      if (!urlState || urlState !== cookieState) {
+        return new Response("Invalid state parameter. Potential CSRF attack.", {
+          status: 400,
+          headers: defaultHeaders,
+        });
+      }
 
       if (!code) {
         return new Response("Missing code parameter", {

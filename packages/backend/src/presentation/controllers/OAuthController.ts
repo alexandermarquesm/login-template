@@ -28,9 +28,11 @@ export class OAuthController {
       redirectUrl.searchParams.set("user", JSON.stringify(authResult.user));
       return { redirectUrl: redirectUrl.toString() };
     } catch (err) {
-      console.error(`Error handling ${providerName} callback:`, err);
+      const errorMessage = err instanceof Error ? err.message : "OAuthLoginFailed";
+      console.warn(`[OAuth Warning] Hanled failed login attempt for ${providerName}: ${errorMessage}`);
+      
       const errorUrl = new URL(`${this.frontendUrl}/login`);
-      errorUrl.searchParams.set("error", "OAuthLoginFailed");
+      errorUrl.searchParams.set("error", errorMessage);
       return { redirectUrl: errorUrl.toString() };
     }
   }

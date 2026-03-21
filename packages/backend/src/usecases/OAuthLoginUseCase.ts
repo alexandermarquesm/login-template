@@ -34,7 +34,13 @@ export class OAuthLoginUseCase {
       user.updateProfile(profile.name, profile.avatarUrl);
       await this.userRepository.update(user);
     } else {
-      // 3b. Create new user
+      // 3b. Check if email is already taken by a different provider
+      const existingEmailUser = await this.userRepository.findByEmail?.(profile.email).catch(() => null);
+      if (existingEmailUser) {
+        throw new Error(`Email already registered with provider: ${existingEmailUser.provider}`);
+      }
+
+      // 3c. Create new user
       const id = crypto.randomUUID(); // Build-in Node/Bun crypto
       user = new User(
         id,

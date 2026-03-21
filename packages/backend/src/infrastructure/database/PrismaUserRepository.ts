@@ -47,6 +47,25 @@ export class PrismaUserRepository implements UserRepository {
     );
   }
 
+  async findByEmail(email: string): Promise<User | null> {
+    const userModel = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!userModel) return null;
+
+    return new User(
+      userModel.id,
+      userModel.email,
+      userModel.name,
+      userModel.provider as any,
+      userModel.providerId,
+      userModel.avatarUrl || undefined,
+      userModel.createdAt,
+      userModel.updatedAt,
+    );
+  }
+
   async save(user: User): Promise<void> {
     await this.prisma.user.upsert({
       where: { id: user.id },
