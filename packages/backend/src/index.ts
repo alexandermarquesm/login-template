@@ -1,5 +1,6 @@
 import { PrismaUserRepository } from "./infrastructure/database/PrismaUserRepository";
 import { PrismaClient } from "@prisma/client";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { BunJwtService } from "./infrastructure/security/BunJwtService";
 import { GoogleOAuthProvider } from "./infrastructure/oauth/GoogleOAuthProvider";
 import { GithubOAuthProvider } from "./infrastructure/oauth/GithubOAuthProvider";
@@ -23,7 +24,10 @@ const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
 
 // 2. Initialize Infrastructure
-const prisma = new PrismaClient();
+const adapter = new PrismaLibSql({
+  url: process.env.DATABASE_URL || "file:./prisma/dev.db",
+});
+const prisma = new PrismaClient({ adapter });
 const userRepository = new PrismaUserRepository(prisma);
 const jwtService = new BunJwtService(JWT_SECRET, JWT_EXPIRES_IN);
 
